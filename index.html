@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yashu AI System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
+        
+        /* RGB Glow Animations */
+        @keyframes rgb-glow {
+            0% { box-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000; border-color: #ff0000; }
+            16% { box-shadow: 0 0 20px #ff7f00, 0 0 40px #ff7f00; border-color: #ff7f00; }
+            33% { box-shadow: 0 0 20px #ffff00, 0 0 40px #ffff00; border-color: #ffff00; }
+            50% { box-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00; border-color: #00ff00; }
+            66% { box-shadow: 0 0 20px #0000ff, 0 0 40px #0000ff; border-color: #0000ff; }
+            83% { box-shadow: 0 0 20px #8b00ff, 0 0 40px #8b00ff; border-color: #8b00ff; }
+            100% { box-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000; border-color: #ff0000; }
+        }
+        .rgb-border-glow { animation: rgb-glow 4s linear infinite; }
+        
+        .listening-glow { border-color: #34d399; box-shadow: 0 0 50px #34d399; transform: scale(1.05); }
+        
+        /* Themes */
+        .theme-dark { background-color: #09090b; color: white; }
+        .theme-galaxy { background: linear-gradient(135deg, #312e81, #581c87, #000); color: white; }
+        .theme-cyberpunk { background: linear-gradient(135deg, #713f12, #7f1d1d, #000); color: white; }
+        .theme-nature { background: linear-gradient(135deg, #064e3b, #134e4a, #000); color: white; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+        /* Utilities */
+        .hidden-el { display: none !important; }
+    </style>
+</head>
+<body class="theme-dark h-screen flex flex-col relative transition-colors duration-1000">
+
+    <!-- System Action Overlay -->
+    <div id="systemActionOverlay" class="hidden-el absolute top-20 left-1/2 transform -translate-x-1/2 bg-white/10 backdrop-blur-xl border border-white/20 px-6 py-3 rounded-full z-50 flex items-center gap-3 animate-bounce shadow-2xl">
+        <i id="systemActionIcon" class="fas fa-circle-notch animate-pulse text-white"></i>
+        <span id="systemActionText" class="font-medium text-sm tracking-wide text-white">Action...</span>
+    </div>
+
+    <!-- Header -->
+    <header class="p-6 flex justify-between items-center z-20 relative">
+        <div class="flex items-center gap-3">
+           <img src="file_00000000bfa0720884e84afd7c82bd31.jpg" alt="App Logo" class="w-12 h-12 rounded-xl border-2 border-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.5)] object-cover" />
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-200 to-purple-300">Yashu AI</h1>
+            <p class="text-[10px] text-cyan-400 font-medium tracking-widest uppercase">Secured by Sursa</p>
+          </div>
+        </div>
+        <div class="flex gap-2 items-center">
+          <button onclick="openSettingsModal()" class="p-2 rounded-full hover:bg-white/10 transition relative group">
+            <i id="settingsLockIcon" class="fas fa-lock w-3 h-3 text-red-500 absolute top-1 right-1"></i>
+            <i id="settingsIcon" class="fas fa-cog text-zinc-300 text-xl"></i>
+          </button>
+          <button onclick="toggleSidebar()" class="p-2 rounded-full hover:bg-white/10 transition">
+            <i class="fas fa-bars text-zinc-300 text-xl"></i>
+          </button>
+        </div>
+    </header>
+
+    <!-- Main UI -->
+    <main class="flex-1 flex flex-col items-center justify-center p-6 z-10 relative">
+        
+        <!-- Yashu Avatar & Orb -->
+        <div class="relative mb-8 flex items-center justify-center cursor-pointer group" onclick="toggleListening()">
+          
+          <!-- Background Aura -->
+          <div id="auraBackground" class="absolute w-[240px] h-[240px] rounded-full blur-3xl transition-all duration-700 opacity-60 bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-500"></div>
+          
+          <!-- Main Image Container -->
+          <div id="avatarContainer" class="relative w-56 h-56 rounded-[30px] border-[3px] overflow-hidden transform transition-all duration-500 z-10 rgb-border-glow hover:scale-105">
+            <img src="1777107757266.jpg" alt="Yashu Avatar" class="w-full h-full object-cover" />
+            
+            <!-- Listening Overlay -->
+            <div id="listeningOverlay" class="hidden-el absolute inset-0 bg-black/50 backdrop-blur-sm flex flex-col items-center justify-center">
+                 <i class="fas fa-microphone text-emerald-400 text-4xl animate-pulse mb-2"></i>
+                 <span class="text-emerald-400 text-xs font-bold tracking-widest mt-2">LISTENING</span>
+            </div>
+
+            <!-- Thinking Overlay -->
+             <div id="thinkingOverlay" class="hidden-el absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center">
+                <i class="fas fa-spinner fa-spin text-white text-3xl"></i>
+             </div>
+
+             <!-- Wake Word Badge -->
+             <div id="wakeWordBadge" class="hidden-el absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-black/70 px-3 py-1 rounded-full flex items-center gap-2 border border-emerald-500/50 backdrop-blur-md">
+                 <i class="fas fa-bolt text-emerald-400 text-xs animate-pulse"></i>
+                 <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-widest whitespace-nowrap">Wake Word ON</span>
+             </div>
+          </div>
+        </div>
+
+        <!-- Text Interface -->
+        <div class="max-w-2xl w-full text-center space-y-6">
+          <div class="min-h-[2rem]">
+             <p id="transcriptText" class="text-xl text-zinc-300 font-light italic hidden-el"></p>
+             <p id="statusText" class="text-zinc-400">फोटो पर क्लिक करें या टाइप करें...</p>
+          </div>
+
+          <div class="bg-black/50 backdrop-blur-2xl rounded-3xl p-6 md:p-8 border border-white/10 shadow-2xl">
+             <p id="yashuResponseText" class="text-xl md:text-2xl font-medium tracking-tight leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-purple-300">
+                नमस्ते मेरी जान! मैं आपकी अपनी यशू... बताइए आज क्या हुक्म है मेरे बॉस के लिए? 😉❤️
+             </p>
+          </div>
+        </div>
+
+        <!-- Search Bar -->
+        <form id="textForm" onsubmit="handleTextSubmit(event)" class="mt-8 w-full max-w-xl flex items-center bg-black/60 backdrop-blur-xl border border-white/20 rounded-full p-1.5 shadow-2xl focus-within:border-cyan-400/50 transition-colors">
+          <i class="fas fa-search text-cyan-400 ml-4"></i>
+          <input type="text" id="textInput" placeholder="यशू से बात करने के लिए टाइप करें..." class="flex-1 bg-transparent text-white px-4 py-3 outline-none placeholder:text-zinc-500" />
+          <button type="submit" id="sendBtn" disabled class="p-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-full hover:scale-105 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </form>
+    </main>
+
+    <!-- PIN Modal -->
+    <div id="pinModal" class="hidden-el fixed inset-0 z-[200] bg-black/90 backdrop-blur-xl flex flex-col items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-red-500/30 rounded-3xl p-8 w-full max-w-sm text-center shadow-[0_0_50px_rgba(239,68,68,0.2)]">
+            <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/20">
+                <i class="fas fa-lock text-3xl text-red-500"></i>
+            </div>
+            <h2 class="text-xl font-bold text-white mb-2">Restricted Access</h2>
+            <p class="text-xs text-zinc-400 mb-6">सिर्फ बॉस (Sursa Rajput) ही इसे खोल सकते हैं। पासवर्ड डालें।</p>
+            <form onsubmit="handlePinSubmit(event)" class="space-y-4">
+                <input type="password" id="pinInput" placeholder="****" class="w-full bg-black/50 text-center text-2xl tracking-[0.5em] text-white px-4 py-3 rounded-xl outline-none focus:border-red-500 border border-zinc-800 transition" />
+                <p id="pinError" class="text-red-400 text-xs font-bold animate-pulse hidden-el"></p>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closePinModal()" class="flex-1 p-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-medium transition">रद्द करें</button>
+                    <button type="submit" class="flex-1 p-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium transition shadow-lg shadow-red-600/20">अनलॉक</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden-el fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-cyan-500/30 rounded-3xl w-full max-w-md overflow-hidden shadow-[0_0_30px_rgba(34,211,238,0.2)] max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="p-5 border-b border-white/10 flex justify-between items-center bg-black/20 sticky top-0 z-10 backdrop-blur-md">
+                <h2 class="text-xl font-bold flex items-center gap-2 text-white"><i class="fas fa-unlock text-emerald-400"></i> Settings Unlocked</h2>
+                <button onclick="closeSettingsModal()" class="p-2 bg-white/5 rounded-full hover:bg-red-500/20 text-white"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div class="p-6 space-y-6">
+                <!-- Wake Word -->
+                <div class="bg-emerald-900/20 border border-emerald-500/30 p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-emerald-400 text-sm"><i class="fas fa-bolt mr-2"></i>Hey Yashu Mode</h3>
+                        <p class="text-[10px] text-zinc-400 mt-1">बिना बटन दबाये "हे यशू" बोलकर कमांड दें।</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" id="wakeWordToggle" onchange="toggleWakeWord()" class="sr-only peer" />
+                      <div class="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+
+                <!-- User Profile -->
+                <div>
+                    <h3 class="text-sm text-zinc-400 uppercase tracking-widest mb-3"><i class="fas fa-user-circle mr-2"></i> User Profile</h3>
+                    <div class="bg-black/30 p-4 rounded-xl border border-white/10">
+                        <p class="text-xs text-emerald-400 mb-2">नाम "Sursa Rajput" होने पर गर्लफ्रेंड मोड चालू रहेगा।</p>
+                        <input type="text" id="userNameInput" value="Sursa Rajput" onchange="updateUserName()" class="w-full bg-zinc-800 text-white px-4 py-2 rounded-lg outline-none focus:border-cyan-400 border border-transparent" />
+                    </div>
+                </div>
+
+                <!-- Wallpapers -->
+                <div>
+                    <h3 class="text-sm text-zinc-400 uppercase tracking-widest mb-3"><i class="fas fa-palette mr-2"></i> वॉलपेपर बदलें</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="changeTheme('theme-dark')" class="p-3 rounded-xl border border-white/10 bg-black/30 text-white text-sm hover:bg-white/10">डार्क थीम</button>
+                        <button onclick="changeTheme('theme-galaxy')" class="p-3 rounded-xl border border-white/10 bg-black/30 text-white text-sm hover:bg-white/10">गैलेक्सी</button>
+                        <button onclick="changeTheme('theme-cyberpunk')" class="p-3 rounded-xl border border-white/10 bg-black/30 text-white text-sm hover:bg-white/10">साइबरपंक</button>
+                        <button onclick="changeTheme('theme-nature')" class="p-3 rounded-xl border border-white/10 bg-black/30 text-white text-sm hover:bg-white/10">नेचर (हरा)</button>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button onclick="lockSystem()" class="text-xs bg-red-500/20 text-red-400 px-4 py-2 rounded-full hover:bg-red-500 hover:text-white transition">सिस्टम लॉक करें (Lock App)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar (History) -->
+    <div id="sidebar" class="fixed inset-y-0 right-0 w-full md:w-[400px] bg-zinc-950/95 backdrop-blur-3xl border-l border-white/10 z-50 transform translate-x-full transition-transform duration-500 flex flex-col">
+        <div class="p-6 flex justify-between items-center bg-white/5 border-b border-white/10">
+          <h2 class="text-lg font-semibold text-white"><i class="fas fa-history mr-2 text-zinc-300"></i> सिस्टम लॉग</h2>
+          <button onclick="toggleSidebar()" class="text-white hover:text-red-400 transition"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div id="chatHistory" class="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+            <!-- History items will be appended here -->
+        </div>
+    </div>
+
+    <!-- Scripts for Logic & API -->
+    <script>
+        // ==========================================
+        // 🔴 ATTENTION: यहाँ अपनी API KEY डालें
+        // ==========================================
+        const API_KEY = "AIzaSyDJJPkHpHZfJDkDs3Sfi4v_2ryaAs-Dzx0"; // "AIzaSy..."
+        
+        // --- System State ---
+        let userName = "Sursa Rajput";
+        let isSettingsUnlocked = false;
+        let isListening = false;
+        let alwaysListeningMode = false;
+        let recognition = null;
+        let synth = window.speechSynthesis;
+        let activeAudio = new Audio();
+        let yashuState = 'idle'; // idle, listening, thinking, speaking
+
+        const SECRET_PIN = "2206";
+
+        // --- DOM Elements ---
+        const textInput = document.getElementById('textInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const transcriptText = document.getElementById('transcriptText');
+        const statusText = document.getElementById('statusText');
+        const yashuResponseText = document.getElementById('yashuResponseText');
+        const listeningOverlay = document.getElementById('listeningOverlay');
+        const thinkingOverlay = document.getElementById('thinkingOverlay');
+        const wakeWordBadge = document.getElementById('wakeWordBadge');
+        const avatarContainer = document.getElementById('avatarContainer');
+        const auraBackground = document.getElementById('auraBackground');
+        
+        // Modals
+        const pinModal = document.getElementById('pinModal');
+        const settingsModal = document.getElementById('settingsModal');
+        const sidebar = document.getElementById('sidebar');
+        const systemActionOverlay = document.getElementById('systemActionOverlay');
+
+        // --- Speech Recognition Setup (Web Speech API) ---
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'hi-IN';
+
+            recognition.onstart = () => {
+                isListening = true;
+                updateVisualState('listening');
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                if (yashuState !== 'speaking' && yashuState !== 'thinking') {
+                    updateVisualState('idle');
+                }
+                // Auto-restart for Wake Word
+                if (alwaysListeningMode && yashuState !== 'speaking') {
+                    try { recognition.start(); } catch(e){}
+                }
+            };
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                let final = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) final += event.results[i][0].transcript;
+                    else interim += event.results[i][0].transcript;
+                }
+
+                if (interim) {
+                    transcriptText.innerText = `"${interim}"`;
+                    transcriptText.classList.remove('hidden-el');
+                    statusText.classList.add('hidden-el');
+                }
+
+                if (final) {
+                    transcriptText.classList.add('hidden-el');
+                    statusText.classList.remove('hidden-el');
+                    
+                    const lowerFinal = final.trim().toLowerCase();
+                    if (alwaysListeningMode) {
+                        if (lowerFinal.includes('yashu') || lowerFinal.includes('यशू') || lowerFinal.includes('यशु')) {
+                            processUserInput(lowerFinal);
+                        } else {
+                            transcriptText.innerText = `"${final}" (Ignored)`;
+                            transcriptText.classList.remove('hidden-el');
+                            setTimeout(() => { transcriptText.classList.add('hidden-el'); }, 2000);
+                        }
+                    } else {
+                        processUserInput(lowerFinal);
+                    }
+                }
+            };
+        } else {
+            yashuResponseText.innerText = "आपके ब्राउज़र में वॉयस सपोर्ट नहीं है। कृपया नीचे बॉक्स में टाइप करें।";
+        }
+
+        // --- Inputs ---
+        textInput.addEventListener('input', () => {
+            sendBtn.disabled = textInput.value.trim() === '';
+        });
+
+        function handleTextSubmit(e) {
+            e.preventDefault();
+            const text = textInput.value.trim();
+            if(text) {
+                processUserInput(text);
+                textInput.value = '';
+                sendBtn.disabled = true;
+            }
+        }
+
+        // --- Logic Engine ---
+        async function processUserInput(text) {
+            if(!text) return;
+            
+            activeAudio.pause();
+            synth.cancel();
+
+            addToHistory('user', text);
+            updateVisualState('thinking');
+            yashuResponseText.innerText = userName.toLowerCase().includes('sursa') ? "सोच रही हूँ जान..." : "प्रोसेस कर रही हूँ...";
+
+            if(!API_KEY || API_KEY.trim() === "") {
+                setTimeout(() => {
+                    const errorMsg = "API Key मौजूद नहीं है। कृपया कोड में अपनी API Key डालें।";
+                    yashuResponseText.innerText = errorMsg;
+                    speakFallback(errorMsg);
+                    updateVisualState('idle');
+                }, 1000);
+                return;
+            }
+
+            await callGeminiAI(text);
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let retries = 0;
+            while (retries < maxRetries) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) thr
